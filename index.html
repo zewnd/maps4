@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Live GPS Map</title>
+
+<link href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" rel="stylesheet" />
+<script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
+
+<style>
+body {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+#map {
+  width: 100vw;
+  height: 100vh;
+}
+
+#followBtn {
+  position: absolute;
+  top: 15px;
+  left: 15px;
+  z-index: 999;
+  padding: 12px 20px;
+  font-size: 14px;
+  font-weight: bold;
+  background-color: white;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  cursor: pointer;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+</style>
+</head>
+
+<body>
+
+<button id="followBtn">Takibi Kapat</button>
+<div id="map"></div>
+
+<script>
+const map = new maplibregl.Map({
+  container: "map",
+  style: "https://tiles.openfreemap.org/styles/liberty",
+  center: [28.9784, 41.0082],
+  zoom: 14
+});
+
+map.addControl(new maplibregl.NavigationControl());
+
+let userMarker = new maplibregl.Marker({ color: "red" });
+let followUser = true;
+
+document.getElementById("followBtn").onclick = () => {
+  followUser = !followUser;
+  document.getElementById("followBtn").textContent = followUser ? "Takibi Kapat" : "Takibi Aç";
+};
+
+if (navigator.geolocation) {
+  navigator.geolocation.watchPosition(
+    (pos) => {
+      const lon = pos.coords.longitude;
+      const lat = pos.coords.latitude;
+
+      userMarker.setLngLat([lon, lat]).addTo(map);
+
+      if (followUser) {
+        map.easeTo({
+          center: [lon, lat],
+          zoom: 16,
+          duration: 800
+        });
+      }
+    },
+    (err) => {
+      console.error("GPS hata:", err.message);
+      alert("Konum izni verilmedi veya GPS kapalı");
+    },
+    {
+      enableHighAccuracy: true,
+      maximumAge: 1000,
+      timeout: 5000
+    }
+  );
+} else {
+  alert("Tarayıcı GPS desteklemiyor");
+}
+</script>
+
+</body>
+</html>
